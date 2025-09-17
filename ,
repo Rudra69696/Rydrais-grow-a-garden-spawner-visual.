@@ -1,0 +1,185 @@
+-- 🌱 Rydrais Grow a Garden Spawner Visual
+-- Clean + Professional GUI with Loader, Tabs, and Spawn system
+-- Author: Rudra69696
+
+--// Services
+local Players = game:GetService("Players")
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+local TweenService = game:GetService("TweenService")
+
+local LocalPlayer = Players.LocalPlayer
+local TargetPlayer = Players:FindFirstChild("Rydrais") or LocalPlayer
+
+--// Loader
+local PlayerGui = LocalPlayer:WaitForChild("PlayerGui")
+
+local LoaderGui = Instance.new("ScreenGui")
+LoaderGui.Name = "DarkLoader"
+LoaderGui.ResetOnSpawn = false
+LoaderGui.Parent = PlayerGui
+
+local LoaderFrame = Instance.new("Frame")
+LoaderFrame.Size = UDim2.new(0.5,0,0.05,0)
+LoaderFrame.Position = UDim2.new(0.25,0,0.45,0)
+LoaderFrame.BackgroundColor3 = Color3.fromRGB(40,40,40)
+LoaderFrame.BorderSizePixel = 0
+LoaderFrame.Parent = LoaderGui
+
+local Progress = Instance.new("Frame")
+Progress.Size = UDim2.new(0,0,1,0)
+Progress.BackgroundColor3 = Color3.fromRGB(0,170,255)
+Progress.BorderSizePixel = 0
+Progress.Parent = LoaderFrame
+
+local tween = TweenService:Create(
+    Progress,
+    TweenInfo.new(2, Enum.EasingStyle.Linear),
+    {Size = UDim2.new(1,0,1,0)}
+)
+tween:Play()
+tween.Completed:Wait()
+LoaderGui:Destroy()
+
+--// Main GUI
+local MainGui = Instance.new("ScreenGui")
+MainGui.Name = "DarkSpawner"
+MainGui.ResetOnSpawn = false
+MainGui.Parent = PlayerGui
+
+local MainFrame = Instance.new("Frame")
+MainFrame.Size = UDim2.new(0.7,0,0.7,0)
+MainFrame.Position = UDim2.new(0.15,0,0.15,0)
+MainFrame.BackgroundColor3 = Color3.fromRGB(20,20,20)
+MainFrame.Active = true
+MainFrame.Draggable = true
+MainFrame.Parent = MainGui
+
+-- Minimize Button
+local MinBtn = Instance.new("TextButton")
+MinBtn.Size = UDim2.new(0,30,0,30)
+MinBtn.Position = UDim2.new(1,-35,0,5)
+MinBtn.Text = "-"
+MinBtn.TextScaled = true
+MinBtn.TextColor3 = Color3.new(1,1,1)
+MinBtn.BackgroundColor3 = Color3.fromRGB(70,70,70)
+MinBtn.Parent = MainFrame
+
+local minimized = false
+MinBtn.MouseButton1Click:Connect(function()
+    minimized = not minimized
+    for _,child in ipairs(MainFrame:GetChildren()) do
+        if child ~= MinBtn then
+            child.Visible = not minimized
+        end
+    end
+end)
+
+-- Tabs & Content
+local TabHolder = Instance.new("Frame")
+TabHolder.Size = UDim2.new(0.2,0,1,0)
+TabHolder.BackgroundColor3 = Color3.fromRGB(30,30,30)
+TabHolder.Parent = MainFrame
+
+local ContentFrame = Instance.new("Frame")
+ContentFrame.Size = UDim2.new(0.8,0,1,0)
+ContentFrame.Position = UDim2.new(0.2,0,0,0)
+ContentFrame.BackgroundColor3 = Color3.fromRGB(15,15,15)
+ContentFrame.Parent = MainFrame
+
+-- Helpers
+local function clearChildren(frame)
+    for _,c in ipairs(frame:GetChildren()) do
+        if c:IsA("GuiObject") then
+            c:Destroy()
+        end
+    end
+end
+
+local function createScroll(parent)
+    local sc = Instance.new("ScrollingFrame")
+    sc.Size = UDim2.new(1,0,1,0)
+    sc.CanvasSize = UDim2.new(0,0,0,0)
+    sc.ScrollBarThickness = 6
+    sc.BackgroundTransparency = 1
+    sc.Parent = parent
+    return sc
+end
+
+local function createEntry(name, parent, folder)
+    local ItemFrame = Instance.new("Frame")
+    ItemFrame.Size = UDim2.new(1,-10,0,100)
+    ItemFrame.Position = UDim2.new(0,5,0,#parent:GetChildren()*105)
+    ItemFrame.BackgroundColor3 = Color3.fromRGB(40,40,40)
+    ItemFrame.Parent = parent
+    
+    local Title = Instance.new("TextLabel")
+    Title.Size = UDim2.new(1,0,0,20)
+    Title.Text = name
+    Title.TextColor3 = Color3.fromRGB(255,255,255)
+    Title.BackgroundTransparency = 1
+    Title.Parent = ItemFrame
+
+    -- Mutation / Age / Weight
+    local Info = Instance.new("TextLabel")
+    Info.Size = UDim2.new(1,0,0,20)
+    Info.Position = UDim2.new(0,0,0.25,0)
+    Info.Text = "Mutation: 0 | Age: 0 | Weight: 0"
+    Info.TextColor3 = Color3.fromRGB(200,200,200)
+    Info.BackgroundTransparency = 1
+    Info.TextScaled = true
+    Info.Parent = ItemFrame
+
+    -- Spawn Button
+    local SpawnBtn = Instance.new("TextButton")
+    SpawnBtn.Size = UDim2.new(0.3,0,0.3,0)
+    SpawnBtn.Position = UDim2.new(0.35,0,0.65,0)
+    SpawnBtn.Text = "Spawn"
+    SpawnBtn.TextColor3 = Color3.fromRGB(255,255,255)
+    SpawnBtn.BackgroundColor3 = Color3.fromRGB(0,170,255)
+    SpawnBtn.Parent = ItemFrame
+
+    SpawnBtn.MouseButton1Click:Connect(function()
+        local asset = folder:FindFirstChild(name)
+        if asset then
+            local clone = asset:Clone()
+            clone.Parent = TargetPlayer.Backpack
+        else
+            warn("Asset not found: ".. name)
+        end
+    end)
+end
+
+local function makeTab(name, color, folder)
+    local tabBtn = Instance.new("TextButton")
+    tabBtn.Size = UDim2.new(1,0,0,40)
+    tabBtn.Text = name
+    tabBtn.BackgroundColor3 = color
+    tabBtn.TextColor3 = Color3.fromRGB(255,255,255)
+    tabBtn.Font = Enum.Font.SourceSansBold
+    tabBtn.TextSize = 18
+    tabBtn.Parent = TabHolder
+
+    tabBtn.MouseButton1Click:Connect(function()
+        clearChildren(ContentFrame)
+        local scroll = createScroll(ContentFrame)
+        local y = 0
+
+        for _, item in pairs(folder:GetChildren()) do
+            createEntry(item.Name, scroll, folder)
+            y = y + 105
+        end
+
+        scroll.CanvasSize = UDim2.new(0,0,0,y)
+    end)
+end
+
+-- Setup tabs if folders exist
+if ReplicatedStorage:FindFirstChild("Assets") 
+   and ReplicatedStorage.Assets:FindFirstChild("Animations") 
+   and ReplicatedStorage.Assets.Animations:FindFirstChild("PetAnimations") then
+    makeTab("Pet Spawner", Color3.fromRGB(0,0,0), ReplicatedStorage.Assets.Animations.PetAnimations)
+end
+if ReplicatedStorage:FindFirstChild("Assets") 
+   and ReplicatedStorage.Assets:FindFirstChild("Seeds") then
+    makeTab("Seed Spawner", Color3.fromRGB(0,150,255), ReplicatedStorage.Assets.Seeds)
+end
